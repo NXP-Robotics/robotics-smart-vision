@@ -1,0 +1,12 @@
+object_detection_node:
+  ros__parameters:
+    numBoxes: 8400
+    numClasses: 80
+    scale: 0.0039063
+    confThreshold: 0.25
+    inputWidth: 640
+    inputHeight: 640
+    zeroPoint: 128
+    inputTensorType: "int8"     # int8 / uint8
+    outputTensorType: "int8"    # int8
+
