@@ -1,0 +1,13 @@
+
+model:
+  name: midas_v2_1_small
+  type: depth
+
+  # Input size
+  input_width: 256
+  input_height: 256
+
+  # Optional scaling / clipping
+  min_depth: 0.0
+  max_depth: 10.0
+

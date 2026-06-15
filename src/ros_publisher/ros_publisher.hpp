@@ -17,8 +17,8 @@
 #pragma once
 
 #include <rclcpp/rclcpp.hpp>
-
 #include <vision_msgs/msg/detection2_d_array.hpp>
+#include <sensor_msgs/msg/image.hpp>
 
 #include "nn_decoder/vision_result.hpp"
 
@@ -57,6 +57,10 @@ public:
         const std::string& model_type);
 
 private:
+    /*
+     * Publish depth image
+     */
+    void publishDepthMap(const VisionResult& result);
 
     /*
      * Publish detections
@@ -68,6 +72,10 @@ private:
     // Publisher for detection messages
     rclcpp::Publisher<
     vision_msgs::msg::Detection2DArray>::SharedPtr det_pub_;
+
+    // Publisher for depth image
+    rclcpp::Publisher<
+    sensor_msgs::msg::Image>::SharedPtr depth_map_pub_;
 
     // Class labels (COCO or custom)
     std::vector<std::string> labels_;

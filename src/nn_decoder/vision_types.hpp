@@ -17,7 +17,8 @@ enum class TensorType {
 };
 
 enum class VisionType {
-    DETECTION
+    DETECTION,
+    DEPTH_ESTIMATION,
 };
 
 struct Detection {
@@ -29,6 +30,24 @@ struct Detection {
     int classId = -1;
 };
 
+/**
+ * Depth Map representation
+ *
+ * Stores a dense depth image with its spatial dimensions.
+ */
+struct DepthMap
+{
+    int width  = 0;
+    int height = 0;
+
+    std::vector<float> data;
+
+    bool isValid() const {
+        return width > 0 &&
+                height > 0 &&
+                data.size() == static_cast<size_t>(width * height);
+    }
+};
 
 /*
  * YOLOv8 Configuration
@@ -55,6 +74,26 @@ struct DetectionConfig {
         return numBoxes > 0 &&
                 numClasses > 0 &&
                 inputWidth > 0 &&
+                inputHeight > 0;
+    }
+};
+
+/**
+ * Depth Estimation Model Configuration
+ *
+ * Defines model-dependent parameters used for depth decoding.
+ * These values are typically loaded from YAML / ROS parameters.
+ */
+struct DepthEstimationConfig
+{
+    int inputWidth  = 0;
+    int inputHeight = 0;
+
+    float minDepth = 0.0f;   // optional (for clipping)
+    float maxDepth = 0.0f;   // optional
+
+    bool isValid() const {
+        return inputWidth > 0 &&
                 inputHeight > 0;
     }
 };

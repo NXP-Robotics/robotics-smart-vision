@@ -14,6 +14,7 @@ namespace vision {
 class VisionDecoder {
 public:
     VisionResult decodeDetection(const TensorFrame& frame, const DetectionConfig& detectionCfg, int camWidth, int camHeight);
+    VisionResult decodeDepth(const TensorFrame& frame, const DepthEstimationConfig& config);
 };
 
 }

@@ -9,7 +9,6 @@
  *
  * Currently supports:
  *   - Object detection.
-
  * Input:
  *   TensorFrame containing raw NN output (int8 quantized)
  *
@@ -21,6 +20,9 @@
 #include "nn_decoder/nms.hpp"
 
 #include <cmath>
+#include <vector>
+#include <cstring>
+#include <algorithm>
 #include <stdexcept>
 
 namespace vision {
@@ -67,7 +69,7 @@ VisionResult VisionDecoder::decodeDetection(const TensorFrame& frame, const Dete
     // Input tensor (int8)
     //------------------------------------------------------
 
-    const int8_t* data = static_cast<const int8_t*>(frame.data);
+    const int8_t* data = reinterpret_cast<const int8_t*>(frame.data);
 
     std::vector<DetectedObject> dets;
     dets.reserve(numBoxes);
@@ -163,6 +165,80 @@ VisionResult VisionDecoder::decodeDetection(const TensorFrame& frame, const Dete
         out.score = d.prob;
 
         result.detections.push_back(out);
+    }
+
+    return result;
+}
+
+VisionResult VisionDecoder::decodeDepth(
+        const TensorFrame& frame,
+        const DepthEstimationConfig& config)
+{
+    VisionResult result;
+
+    const int width  = config.inputWidth;
+    const int height = config.inputHeight;
+
+    if (!config.isValid()) {
+        throw std::runtime_error("Invalid DepthConfig");
+    }
+
+    if (!frame.data || frame.size == 0) {
+        throw std::runtime_error("Invalid tensor frame");
+    }
+
+    const float* input =
+            reinterpret_cast<const float*>(frame.data);
+
+    size_t size = width * height;
+
+    result.type   = VisionType::DEPTH_ESTIMATION;
+    result.depth.width  = width;
+    result.depth.height = height;
+
+    size_t numElements = frame.size / sizeof(float);
+
+    result.depth.data.resize(numElements);
+
+    std::memcpy(
+            result.depth.data.data(),
+            input,
+            frame.size);
+
+
+    //--------------------------------------------------
+    // Min / Max normalization
+    //--------------------------------------------------
+    float minVal = result.depth.data[0];
+    float maxVal = result.depth.data[0];
+
+    for (size_t i = 1; i < numElements; i++) {
+        float v = result.depth.data[i];
+        if (v < minVal) minVal = v;
+        if (v > maxVal) maxVal = v;
+    }
+
+    float range = maxVal - minVal;
+
+    if (range > 1e-6f) {
+        float scale = 1.0f / range;
+
+        for (auto& d : result.depth.data) {
+            d = (d - minVal) * scale;  // [0,1]
+        }
+    } else {
+        std::fill(result.depth.data.begin(),
+                  result.depth.data.end(), 0.0f);
+    }
+
+    //--------------------------------------------------
+    // Clamp
+    //--------------------------------------------------
+
+    if (config.maxDepth > config.minDepth) {
+        for (auto& d : result.depth.data) {
+            d = std::clamp(d, config.minDepth, config.maxDepth);
+        }
     }
 
     return result;

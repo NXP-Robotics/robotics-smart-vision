@@ -74,15 +74,11 @@ GstFlowReturn NNStreamerAppSinkExtractor::handleSample(
         return GST_FLOW_OK;
     }
 
-    // map.data   → raw tensor output
-    // map.size   → total tensor bytes
-
     TensorFrame frame;
-    frame.timestamp_ns = gst_util_get_timestamp();
-
     // SIMPLE RAW BUFFER ONLY
     frame.data = map.data;
     frame.size = map.size;
+    frame.timestamp_ns = gst_util_get_timestamp();
 
     consumer_->onTensorFrame(frame);
 

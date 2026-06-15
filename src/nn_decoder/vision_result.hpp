@@ -11,7 +11,11 @@ namespace vision {
 
 struct VisionResult {
     VisionType type = VisionType::DETECTION;
+    // Detection 
     std::vector<Detection> detections;
+
+    // Depth estimation
+    DepthMap depth;
 };
 
 }

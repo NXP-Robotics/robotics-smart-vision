@@ -155,6 +155,7 @@ find_package(OpenMP REQUIRED)
 # =========================
 # Build the node
 # =========================
+## Object Detection node
 add_executable(
   object_detection_node
   ${CMAKE_CURRENT_SOURCE_DIR}/src/perception_nodes/object_detection_node/object_detection_node.cpp
@@ -164,8 +165,8 @@ add_executable(
 ament_target_dependencies(
   object_detection_node
   rclcpp
-  sensor_msgs
   vision_msgs
+  sensor_msgs
 )
 
 target_include_directories(
@@ -191,11 +192,44 @@ target_link_libraries(
   nnstreamerexamples
 )
 
+## Monocular Depth node
+add_executable(monocular_depth_node
+ ${CMAKE_CURRENT_SOURCE_DIR}/src/perception_nodes/monocular_depth_node/monocular_depth_node.cpp
+ ${VISION_PKG_COMMON}
+)
+
+ament_target_dependencies(monocular_depth_node
+  rclcpp
+  sensor_msgs
+  vision_msgs
+)
+
+target_include_directories(monocular_depth_node PRIVATE
+  ${GSTREAMER_INCLUDE_DIRS}
+  ${GSTREAMER_APP_INCLUDE_DIRS}
+  ${GSTREAMER_PBUTILS_INCLUDE_DIRS}
+)
+target_link_libraries(monocular_depth_node
+  ${GSTREAMER_LIBRARIES}
+  ${GSTREAMER_APP_LIBRARIES}
+  ${GSTREAMER_PBUTILS_LIBRARIES}
+  ${NNSTREAMER_LIBRARIES}
+  ${CAIRO_LIBRARIES}
+  ${GLIB_LIBRARIES}
+  ${GOBJECT_LIBRARIES}
+  ${TFLITE_LIB}
+  ${NNSTREAMER_EDGE_LIB}
+  ${CMAKE_SYSROOT}/usr/include
+  nnstreamerexamples
+)
+
 # =========================
 # Install
 # =========================
 install(
-  TARGETS object_detection_node
+  TARGETS 
+    object_detection_node
+    monocular_depth_node
   DESTINATION lib/${PROJECT_NAME}
 )
 

@@ -37,6 +37,12 @@ ROSPublisher::ROSPublisher(
             node_->create_publisher<
             vision_msgs::msg::Detection2DArray>(
                 topic, PUBLISHER_QUEUE_DEPTH);
+    } else if (model_type == "depth_estimation") {
+        depth_map_pub_ =
+            node_->create_publisher<
+            sensor_msgs::msg::Image>(
+                "depth/image",
+                PUBLISHER_QUEUE_DEPTH);
     } else {
         RCLCPP_WARN(
             node_->get_logger(),
@@ -67,7 +73,6 @@ ROSPublisher::ROSPublisher(
     };
 }
 
-
 // ======================================================
 // GENERIC ENTRY POINT
 // ======================================================
@@ -84,15 +89,17 @@ void ROSPublisher::publish(
 
         publishDetections(result);
 
-    } else {
+    } else if (model_type == "depth_estimation") {
 
+        publishDepthMap(result);
+
+    } else {
         RCLCPP_WARN(
             node_->get_logger(),
             "ROSPublisher: Unsupported model type: %s",
             model_type.c_str());
     }
 }
-
 
 // ======================================================
 // DETECTIONS PUBLISHING
@@ -159,6 +166,34 @@ void ROSPublisher::publishDetections(
      */
     det_pub_->publish(msg);
 
+}
+
+//--------------------------------------------------
+// Monocular Depth Estimation
+//--------------------------------------------------
+void ROSPublisher::publishDepthMap(
+        const VisionResult& result)
+{
+    sensor_msgs::msg::Image msg;
+
+    msg.header.stamp = node_->get_clock()->now();
+    msg.header.frame_id = "camera";
+
+    msg.width  = result.depth.width;
+    msg.height = result.depth.height;
+
+    msg.encoding = "32FC1";
+    msg.step = result.depth.width * sizeof(float);
+
+    msg.data.resize(
+            result.depth.data.size() * sizeof(float));
+
+    std::memcpy(
+            msg.data.data(),
+            result.depth.data.data(),
+            msg.data.size());
+
+    depth_map_pub_->publish(msg);
 }
 
 } // namespace vision
