@@ -1,0 +1,41 @@
+MEDIA ASSETS LICENSES
+
+This document lists all images included in this repository for demonstration 
+purposes by NXP.
+
+NXP does not claim copyright over these media files. All files are used under 
+their original licenses as specified below.
+
+Location: All image files listed below are located in downloads/quant_samples/
+
+All media files are used solely for demonstration and testing purposes within 
+the IMX Smart Vision.
+
+
+IMAGES
+
+File: quant0000.jpg
+Author: Abu Shawka
+Source: https://commons.wikimedia.org/wiki/File:Olea_europaea_cuspidata-africana_Cape_Town.JPG
+SPDX-License-Identifier: CC-PDM-1.0
+
+---
+
+File: quant0001.jpg
+Author: unknown author
+Source: https://commons.wikimedia.org/wiki/File:Sport-orange-red-color-tennis-organ-491989-pxhere.jpg
+SPDX-License-Identifier: CC0-1.0
+
+---
+
+File: quant0002.jpg
+Author: Wilfredor
+Source: https://commons.wikimedia.org/wiki/File:Domesticated_goose_head,_Chaguaramal,_Venezuela.jpg
+SPDX-License-Identifier: CC0-1.0
+
+---
+
+File: quant0003.jpg
+Author: Tamatukurikei
+Source: https://commons.wikimedia.org/wiki/File:20080831-R0012506.JPG
+SPDX-License-Identifier: CC-PDM-1.0
