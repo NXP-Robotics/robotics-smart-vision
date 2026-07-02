@@ -1,0 +1,20 @@
+model:
+  name: deeplab_v3
+  type: segmentation
+
+  # --------------------------------------
+  # Input size
+  # --------------------------------------
+  input_width: 513
+  input_height: 513
+
+  # --------------------------------------
+  # Output config
+  # --------------------------------------
+  num_classes: 21
+
+  # --------------------------------------
+  # Input format
+  # --------------------------------------
+  input_tensor_type: uint8
+  output_tensor_type: float32

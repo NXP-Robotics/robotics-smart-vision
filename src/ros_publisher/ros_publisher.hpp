@@ -67,6 +67,11 @@ private:
      */
     void publishDetections(const VisionResult& result);
 
+    /*
+     * Publish semantic segmentation
+     */
+    void publishSegmentation(const VisionResult& result);
+
     rclcpp::Node* node_;
 
     // Publisher for detection messages
@@ -77,8 +82,10 @@ private:
     rclcpp::Publisher<
     sensor_msgs::msg::Image>::SharedPtr depth_map_pub_;
 
-    // Class labels (COCO or custom)
-    std::vector<std::string> labels_;
+    // Publisher for Semantic segmentation
+    rclcpp::Publisher<
+    sensor_msgs::msg::Image>::SharedPtr seg_pub_;
+
 };
 
 } // namespace vision

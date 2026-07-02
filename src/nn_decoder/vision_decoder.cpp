@@ -18,7 +18,7 @@
 
 #include "nn_decoder/vision_decoder.hpp"
 #include "nn_decoder/nms.hpp"
-
+#include "nn_decoder/model_metadata.hpp"
 #include <cmath>
 #include <vector>
 #include <cstring>
@@ -190,8 +190,6 @@ VisionResult VisionDecoder::decodeDepth(
     const float* input =
             reinterpret_cast<const float*>(frame.data);
 
-    size_t size = width * height;
-
     result.type   = VisionType::DEPTH_ESTIMATION;
     result.depth.width  = width;
     result.depth.height = height;
@@ -239,6 +237,59 @@ VisionResult VisionDecoder::decodeDepth(
         for (auto& d : result.depth.data) {
             d = std::clamp(d, config.minDepth, config.maxDepth);
         }
+    }
+
+    return result;
+}
+
+VisionResult VisionDecoder::decodeSegmentation(
+        const TensorFrame& frame,
+        const SegmentationConfig& cfg)
+{
+    VisionResult result;
+
+    if (!frame.data || frame.size == 0)
+        throw std::runtime_error("Invalid tensor frame");
+
+    const int width  = cfg.inputWidth;
+    const int height = cfg.inputHeight;
+    const int numClasses = cfg.numClasses;
+
+    const float* data =
+        reinterpret_cast<const float*>(frame.data);
+
+    result.type = VisionType::SEGMENTATION;
+    result.segmentation.width  = width;
+    result.segmentation.height = height;
+
+    result.segmentation.rgb.resize(width * height * 3);
+
+    //--------------------------------------------------
+    // Argmax + color
+    //--------------------------------------------------
+    for (int i = 0; i < width * height; i++)
+    {
+        int bestClass = 0;
+        float bestVal = data[i * numClasses];
+
+        for (int c = 1; c < numClasses; c++)
+        {
+            float val = data[i * numClasses + c];
+
+            if (val > bestVal)
+            {
+                bestVal = val;
+                bestClass = c;
+            }
+        }
+
+        uint8_t gray = static_cast<uint8_t>(
+            255.0f * bestClass / (numClasses - 1));
+
+        result.segmentation.rgb[3*i+0] = VocColors[bestClass][0];
+        result.segmentation.rgb[3*i+1] = VocColors[bestClass][1];
+        result.segmentation.rgb[3*i+2] = VocColors[bestClass][2];
+        continue;
     }
 
     return result;

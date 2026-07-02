@@ -10,12 +10,16 @@
 namespace vision {
 
 struct VisionResult {
-    VisionType type = VisionType::DETECTION;
+    VisionType type = VisionType::UNKNOWN;
+
     // Detection 
     std::vector<Detection> detections;
 
     // Depth estimation
     DepthMap depth;
+
+    // Semantic segmentation data
+    SegmentationData segmentation;
 };
 
 }

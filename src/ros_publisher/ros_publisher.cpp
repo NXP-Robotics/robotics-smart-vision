@@ -16,6 +16,7 @@
  */
 
 #include "ros_publisher.hpp"
+#include "model_metadata.hpp"
 
 namespace vision {
 
@@ -43,34 +44,18 @@ ROSPublisher::ROSPublisher(
             sensor_msgs::msg::Image>(
                 "depth/image",
                 PUBLISHER_QUEUE_DEPTH);
+    } else if (model_type == "segmentation") {
+        seg_pub_ =
+            node_->create_publisher<
+            sensor_msgs::msg::Image>(
+                "segmentation/image",
+                PUBLISHER_QUEUE_DEPTH);
     } else {
         RCLCPP_WARN(
             node_->get_logger(),
             "ROSPublisher: Unsupported model type: %s",
             model_type.c_str());
     }
-
-    /*
-     * Initialize class labels (COCO dataset).
-     * In production, this should ideally be loaded from a file.
-     */
-    labels_ = {
-        "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train",
-        "truck", "boat", "traffic light", "fire hydrant", "stop sign",
-        "parking meter", "bench", "bird", "cat", "dog", "horse", "sheep",
-        "cow", "elephant", "bear", "zebra", "giraffe", "backpack",
-        "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis",
-        "snowboard", "sports ball", "kite", "baseball bat",
-        "baseball glove", "skateboard", "surfboard", "tennis racket",
-        "bottle", "wine glass", "cup", "fork", "knife", "spoon",
-        "bowl", "banana", "apple", "sandwich", "orange", "broccoli",
-        "carrot", "hot dog", "pizza", "donut", "cake", "chair",
-        "couch", "potted plant", "bed", "dining table", "toilet",
-        "tv", "laptop", "mouse", "remote", "keyboard", "cell phone",
-        "microwave", "oven", "toaster", "sink", "refrigerator",
-        "book", "clock", "vase", "scissors", "teddy bear",
-        "hair drier", "toothbrush"
-    };
 }
 
 // ======================================================
@@ -92,6 +77,10 @@ void ROSPublisher::publish(
     } else if (model_type == "depth_estimation") {
 
         publishDepthMap(result);
+
+    } else if (model_type == "segmentation") {
+
+        publishSegmentation(result);
 
     } else {
         RCLCPP_WARN(
@@ -143,8 +132,8 @@ void ROSPublisher::publishDetections(
         vision_msgs::msg::ObjectHypothesisWithPose hyp;
 
         if (d.classId >= 0 &&
-            d.classId < static_cast<int>(labels_.size())) {
-            hyp.hypothesis.class_id = labels_[d.classId];
+            d.classId < static_cast<int>(CocoLabels.size())) {
+            hyp.hypothesis.class_id = CocoLabels[d.classId];
         }
         else {
             hyp.hypothesis.class_id = "unknown";
@@ -194,6 +183,28 @@ void ROSPublisher::publishDepthMap(
             msg.data.size());
 
     depth_map_pub_->publish(msg);
+}
+
+void ROSPublisher::publishSegmentation(const VisionResult& result)
+{
+    const int width  = result.segmentation.width;
+    const int height = result.segmentation.height;
+
+    sensor_msgs::msg::Image msg;
+
+    msg.header.stamp = node_->get_clock()->now();
+    msg.header.frame_id = "camera";
+
+    msg.height = height;
+    msg.width  = width;
+
+    msg.encoding = "rgb8";
+    msg.is_bigendian = 0;
+    msg.step = width * 3;
+
+    msg.data = result.segmentation.rgb;
+
+    seg_pub_->publish(msg);
 }
 
 } // namespace vision

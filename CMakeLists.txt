@@ -223,6 +223,38 @@ target_link_libraries(monocular_depth_node
   nnstreamerexamples
 )
 
+## Semantic segmentation node
+add_executable(segmentation_node
+ ${CMAKE_CURRENT_SOURCE_DIR}/src/perception_nodes/segmentation_node/segmentation_node.cpp
+ ${VISION_PKG_COMMON}
+)
+
+ament_target_dependencies(segmentation_node
+  rclcpp
+  sensor_msgs
+  vision_msgs
+)
+
+target_include_directories(segmentation_node PRIVATE
+  ${GSTREAMER_INCLUDE_DIRS}
+  ${GSTREAMER_APP_INCLUDE_DIRS}
+  ${GSTREAMER_PBUTILS_INCLUDE_DIRS}
+)
+
+target_link_libraries(segmentation_node
+  ${GSTREAMER_LIBRARIES}
+  ${GSTREAMER_APP_LIBRARIES}
+  ${GSTREAMER_PBUTILS_LIBRARIES}
+  ${NNSTREAMER_LIBRARIES}
+  ${CAIRO_LIBRARIES}
+  ${GLIB_LIBRARIES}
+  ${GOBJECT_LIBRARIES}
+  ${TFLITE_LIB}
+  ${NNSTREAMER_EDGE_LIB}
+  ${CMAKE_SYSROOT}/usr/include
+  nnstreamerexamples
+)
+
 # =========================
 # Install
 # =========================
@@ -230,6 +262,7 @@ install(
   TARGETS 
     object_detection_node
     monocular_depth_node
+    segmentation_node
   DESTINATION lib/${PROJECT_NAME}
 )
 

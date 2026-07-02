@@ -7,6 +7,7 @@
 
 #include <vector>
 #include <string>
+#include <cstdint>
 
 namespace vision {
 
@@ -17,8 +18,10 @@ enum class TensorType {
 };
 
 enum class VisionType {
+    UNKNOWN,
     DETECTION,
     DEPTH_ESTIMATION,
+    SEGMENTATION
 };
 
 struct Detection {
@@ -78,6 +81,14 @@ struct DetectionConfig {
     }
 };
 
+
+struct SegmentationData {
+    int width = 0;
+    int height = 0;
+    std::vector<uint8_t> rgb;
+    std::vector<int> mask;
+};
+
 /**
  * Depth Estimation Model Configuration
  *
@@ -95,6 +106,19 @@ struct DepthEstimationConfig
     bool isValid() const {
         return inputWidth > 0 &&
                 inputHeight > 0;
+    }
+};
+
+struct SegmentationConfig {
+    int inputWidth  = 0;
+    int inputHeight = 0;
+
+    int numClasses  = 0;
+
+    bool isValid() const {
+        return inputWidth  > 0 &&
+                inputHeight > 0 &&
+                numClasses  > 0;
     }
 };
 
