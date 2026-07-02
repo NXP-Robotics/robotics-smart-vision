@@ -89,6 +89,11 @@ install(
   DESTINATION share/${PROJECT_NAME}/config
 )
 
+install(
+  DIRECTORY launch/
+  DESTINATION share/${PROJECT_NAME}/launch
+)
+
 # =========================
 # Find NNstreamer examples
 # =========================

@@ -29,8 +29,11 @@
 #include <sys/ioctl.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <cstring>
+#include <stdexcept>
 
 #include "camera_node.hpp"
+#include "common.hpp"
 #include "camera_publisher/camera_publisher.hpp"
 #include <sensor_msgs/image_encodings.hpp>
 
@@ -47,7 +50,7 @@ CameraNode::CameraNode()
 
   // Declare the ROS2 node parameters
   std::string backend_str = declare_parameter("backend", "v4l2");
-  camera_device_ = declare_parameter("camera_device", "/dev/video3");
+  camera_device_ = declare_parameter("camera_device", "/dev/video61");
   camera_frame_id_ = declare_parameter("camera_frame_id", "camera");
   pixel_format_str_ = declare_parameter("pixel_format", "YUYV");
   cam_width_ = declare_parameter("cam.width", 640);
@@ -58,12 +61,19 @@ CameraNode::CameraNode()
   if (backend_str == "libcamera") {
     backend_ = CameraBackend::LIBCAMERA;
     RCLCPP_INFO(get_logger(), "Using libcamera backend");
+    
+    // Set libcamera environment variables for OS08a20
+    setenv("LIBCAMERA_PIPELINES_MATCH_LIST", "nxp/neo,imx8-isi,uvcvideo", 1);
+    setenv("CAMERA_BACKEND", "libcamera", 1);
+    setenv("CAMERA_DEVICE", "/base/soc/bus@42000000/i2c@42540000/os08a20_mipi@36", 1);
+    
+    RCLCPP_INFO(get_logger(), "Libcamera environment configured for OS08a20");
   } else {
     backend_ = CameraBackend::V4L2;
     RCLCPP_INFO(get_logger(), "Using V4L2 backend");
   }
-
-  // Convert pixel format string to FOURCC for V4L2
+  
+  // Convert pixel format for V4L2
   if (backend_ == CameraBackend::V4L2) {
     if (pixel_format_str_.size() != 4) {
       RCLCPP_ERROR(get_logger(), "Pixel format must be 4 characters for V4L2");
@@ -73,8 +83,10 @@ CameraNode::CameraNode()
                                 pixel_format_str_[2], pixel_format_str_[3]);
   }
 
-  RCLCPP_INFO(get_logger(), "Config: %dx%d @ %d fps, format: %s", cam_width_,
-              cam_height_, framerate_, pixel_format_str_.c_str());
+  RCLCPP_INFO(get_logger(), "Backend: %s, Device: %s", 
+              backend_str.c_str(), camera_device_.c_str());
+  RCLCPP_INFO(get_logger(), "Config: %dx%d @ %d fps, format: %s", 
+              cam_width_, cam_height_, framerate_, pixel_format_str_.c_str());
 
   // Create publisher
   camera_publisher_ = std::make_unique<vision::CameraPublisher>(
@@ -90,6 +102,7 @@ CameraNode::CameraNode()
 
   RCLCPP_INFO(get_logger(), "Camera node ready");
 }
+
 
 // ============================================================
 // Destructor: to stop the cam hread from runnning in a loop
