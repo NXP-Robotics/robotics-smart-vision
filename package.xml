@@ -8,6 +8,8 @@
     image processing and hardware accelerated CNN-based perception nodes.
   </description>
   <maintainer email="oumaima.boulaares@nxp.com">Oumaima Boulaares</maintainer>
+  <maintainer email="chirazrayene.harkati_1@nxp.com">Chiraz Rayene Harkati</maintainer>
+
   <license>BSD-3-Clause</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -15,6 +17,7 @@
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
   <depend>vision_msgs</depend>
+  <depend>image_transport</depend>
 
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>

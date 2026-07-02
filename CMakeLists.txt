@@ -22,12 +22,21 @@ find_library(
 message(STATUS "TensorFlow Lite library: ${TFLITE_LIB}")
 
 # =========================
+# Find libcamera
+# =========================
+pkg_check_modules(LIBCAMERA REQUIRED libcamera)
+include_directories(${LIBCAMERA_INCLUDE_DIRS})
+link_directories(${LIBCAMERA_LIBRARY_DIRS})
+message(STATUS "libcamera found: ${LIBCAMERA_LIBRARIES}")
+
+# =========================
 # Find ROS 2 dependencies
 # =========================
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(vision_msgs REQUIRED)
+find_package(image_transport REQUIRED)
 
 # =========================
 # Find GStreamer
@@ -60,7 +69,6 @@ link_directories(${CAIRO_LIBRARY_DIRS})
 # Find NNstreamer
 # =========================
 pkg_check_modules(NNSTREAMER REQUIRED nnstreamer)
-
 include_directories(${NNSTREAMER_INCLUDE_DIRS})
 link_directories(${NNSTREAMER_LIBRARY_DIRS})
 
@@ -153,8 +161,35 @@ target_include_directories(
 find_package(OpenMP REQUIRED)
 
 # =========================
-# Build the node
+# Build the nodes
 # =========================
+
+## Camera node
+add_executable(
+  camera_node
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/perception_nodes/camera_node/camera_node.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/camera_publisher/camera_publisher.cpp
+)
+
+ament_target_dependencies(
+  camera_node
+  rclcpp
+  sensor_msgs
+  image_transport
+)
+
+target_include_directories(
+  camera_node
+  PRIVATE
+  ${LIBCAMERA_INCLUDE_DIRS}
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/camera_publisher
+)
+
+target_link_libraries(
+  camera_node
+ ${LIBCAMERA_LIBRARIES}
+)
+
 ## Object Detection node
 add_executable(
   object_detection_node
@@ -260,6 +295,7 @@ target_link_libraries(segmentation_node
 # =========================
 install(
   TARGETS 
+    camera_node
     object_detection_node
     monocular_depth_node
     segmentation_node
