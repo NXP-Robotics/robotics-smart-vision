@@ -9,6 +9,7 @@
  *  - Runs a GStreamer pipeline and extracts depth tensors.
  *  - Converts tensor outputs into depth images.
  *  - Publishes depth maps as ROS2 Image messages.
+ *  - Supports ROS image topic subscription, camera, or video file input.
  */
 #include "monocular_depth_node.hpp"
 
@@ -43,6 +44,7 @@ MonocularDepthNode::MonocularDepthNode()
     this->declare_parameter<std::string>("camera_device", "/dev/video0");
     this->declare_parameter<std::string>("video_file", "");
     this->declare_parameter<std::string>("model_path", "");
+    this->declare_parameter<std::string>("ros_image_topic", "");
 
     this->declare_parameter<int>("cam.width", 640);
     this->declare_parameter<int>("cam.height", 480);
@@ -54,6 +56,7 @@ MonocularDepthNode::MonocularDepthNode()
         std::filesystem::path modelPath;
         std::string backend;
         std::string norm;
+        std::string rosImageTopic;
         int camWidth;
         int camHeight;
         int framerate;
@@ -63,14 +66,15 @@ MonocularDepthNode::MonocularDepthNode()
     // Read parameters into options structure
     // ----------------------------------------------------------
     ParserOptions options;
-    options.backend     = get_parameter("backend").as_string();
-    options.norm        = get_parameter("normalization").as_string();
-    options.camDevice   = get_parameter("camera_device").as_string();
-    options.videoPath   = get_parameter("video_file").as_string();
-    options.modelPath   = get_parameter("model_path").as_string();
-    options.camWidth    = get_parameter("cam.width").as_int();
-    options.camHeight   = get_parameter("cam.height").as_int();
-    options.framerate   = get_parameter("cam.framerate").as_int();
+    options.backend       = get_parameter("backend").as_string();
+    options.norm          = get_parameter("normalization").as_string();
+    options.camDevice     = get_parameter("camera_device").as_string();
+    options.videoPath     = get_parameter("video_file").as_string();
+    options.modelPath     = get_parameter("model_path").as_string();
+    options.rosImageTopic = get_parameter("ros_image_topic").as_string();
+    options.camWidth      = get_parameter("cam.width").as_int();
+    options.camHeight     = get_parameter("cam.height").as_int();
+    options.framerate     = get_parameter("cam.framerate").as_int();
 
     std::string backend   = get_parameter("backend").as_string();
     std::string norm      = get_parameter("normalization").as_string();
@@ -80,13 +84,29 @@ MonocularDepthNode::MonocularDepthNode()
 
     int framerate = get_parameter("cam.framerate").as_int();
 
-    bool useCameraSource = videoPath.empty();
+    // ----------------------------------------------------------
+    // Determine input source
+    // ----------------------------------------------------------
+    bool use_ros_image = !options.rosImageTopic.empty();
+    bool use_camera = options.videoPath.empty() && !use_ros_image;
 
     //----------------------------------------------------------
-    // Pipeline
+    // Pipeline - Input Source
     //----------------------------------------------------------
 
-    if (useCameraSource) {
+    if (use_ros_image) {
+        // Use rosimagesrc from ros-gst-bridge
+        RCLCPP_INFO(get_logger(), "Using ROS image source from topic: %s", 
+                    options.rosImageTopic.c_str());
+        
+        std::string ros_src = "rosimagesrc ros-topic=" + options.rosImageTopic + " ";
+        ros_src += "ros-name=rosimagesrc0 ! ";
+        
+        pipeline_.addToPipeline(ros_src);
+        
+    } else if (use_camera) {
+        RCLCPP_INFO(get_logger(), "Using camera device: %s", options.camDevice.c_str());
+
         CameraOptions camOpt = {
             .cameraDevice   = options.camDevice,
             .gstName        = "cam_src",
@@ -100,7 +120,9 @@ MonocularDepthNode::MonocularDepthNode()
         GstCameraImx camera(camOpt);
         camera.addCameraToPipeline(pipeline_);
     } else {
-        GstVideoFileImx video(videoPath, false);
+        RCLCPP_INFO(get_logger(), "Using video file: %s", options.videoPath.c_str());
+
+        GstVideoFileImx video(options.videoPath, false);
         video.addVideoToPipeline(pipeline_);
     }
 
@@ -111,7 +133,7 @@ MonocularDepthNode::MonocularDepthNode()
     GstQueueOptions nnQueue = {
         .queueName     = "nn-thread",
         .maxSizeBuffer = 2,
-        .leakType      = (useCameraSource)
+        .leakType      = (use_camera || use_ros_image)
         ? GstQueueLeaky::downstream
             : GstQueueLeaky::no,
     };
@@ -162,11 +184,14 @@ MonocularDepthNode::MonocularDepthNode()
     //----------------------------------------------------------
 
     pipeline_.run();
+    
+    RCLCPP_INFO(get_logger(), "NNStreamer pipeline running");
 }
 
 MonocularDepthNode::~MonocularDepthNode()
 {
     RCLCPP_INFO(get_logger(), "Stopping MonocularDepthNode");
+    pipeline_.freeData();
 }
 
 // ============================================================

@@ -44,6 +44,7 @@ SegmentationNode::SegmentationNode()
     this->declare_parameter<std::string>("camera_device", "/dev/video0");
     this->declare_parameter<std::string>("video_file", "");
     this->declare_parameter<std::string>("model_path", "");
+    this->declare_parameter<std::string>("ros_image_topic", "");
 
     this->declare_parameter<int>("cam.width", 640);
     this->declare_parameter<int>("cam.height", 480);
@@ -57,6 +58,7 @@ SegmentationNode::SegmentationNode()
         std::filesystem::path camDevice;
         std::filesystem::path videoPath;
         std::filesystem::path modelPath;
+        std::string rosImageTopic;
         std::string backend;
         std::string norm;
         int camWidth;
@@ -71,33 +73,45 @@ SegmentationNode::SegmentationNode()
     options.camDevice = get_parameter("camera_device").as_string();
     options.videoPath = get_parameter("video_file").as_string();
     options.modelPath = get_parameter("model_path").as_string();
+    options.rosImageTopic = get_parameter("ros_image_topic").as_string();
     options.camWidth  = get_parameter("cam.width").as_int();
     options.camHeight = get_parameter("cam.height").as_int();
     options.framerate = get_parameter("cam.framerate").as_int();
 
-    bool useCameraSource = options.videoPath.empty();
+    // ----------------------------------------------------------
+    // Determine input source
+    // ----------------------------------------------------------
+    bool use_ros_image = !options.rosImageTopic.empty();
+    bool use_camera = options.videoPath.empty() && !use_ros_image;
 
-    //----------------------------------------------------------
-    // Pipeline source
-    //----------------------------------------------------------
-
-    if (useCameraSource) {
-
+    if (use_ros_image) {
+        // Use rosimagesrc from ros-gst-bridge
+        RCLCPP_INFO(get_logger(), "Using ROS image source from topic: %s", 
+                    options.rosImageTopic.c_str());
+        
+        std::string ros_src = "rosimagesrc ros-topic=" + options.rosImageTopic + " ";
+        ros_src += "ros-name=rosimagesrc0 ! ";
+        
+        pipeline_.addToPipeline(ros_src);
+        
+    } else if (use_camera) {
+        RCLCPP_INFO(get_logger(), "Using camera device: %s", options.camDevice.c_str());
+        
         CameraOptions camOpt = {
-                .cameraDevice   = options.camDevice,
-                .gstName        = "cam_src",
-                .width          = options.camWidth,
-                .height         = options.camHeight,
-                .horizontalFlip = false,
-                .format         = "",
-                .framerate      = options.framerate,
+            .cameraDevice   = options.camDevice,
+            .gstName        = "cam_src",
+            .width          = options.camWidth,
+            .height         = options.camHeight,
+            .horizontalFlip = false,
+            .format         = "",
+            .framerate      = options.framerate,
         };
 
         GstCameraImx camera(camOpt);
         camera.addCameraToPipeline(pipeline_);
-
     } else {
-
+        RCLCPP_INFO(get_logger(), "Using video file: %s", options.videoPath.c_str());
+        
         GstVideoFileImx video(options.videoPath, false);
         video.addVideoToPipeline(pipeline_);
     }
@@ -109,7 +123,7 @@ SegmentationNode::SegmentationNode()
     GstQueueOptions nnQueue = {
             .queueName     = "nn-thread",
             .maxSizeBuffer = 2,
-            .leakType      = (useCameraSource)
+            .leakType      = (use_camera || use_ros_image)
             ? GstQueueLeaky::downstream
                     : GstQueueLeaky::no,
     };
