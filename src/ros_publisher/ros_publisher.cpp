@@ -10,9 +10,13 @@
  *   - Dispatch publishing logic based on model type
  *   - Convert VisionResult into ROS messages
  *   - Publish ROS messages
+ *   - Publish src camera images and info
  *
- * Notes:
- *   - Currently supports only Object detection
+ * Supported Nodes:
+ *   - camera_node: Camera image acquisition and publishing
+ *   - object_detection_node: Real-time object detection
+ *   - monocular_depth_node: Monocular depth estimation
+ *   - segmentation_node: Semantic segmentation
  */
 
 #include "ros_publisher.hpp"
@@ -21,14 +25,14 @@
 namespace vision {
 
 // ======================================================
-// CONSTRUCTOR
+// CONSTRUCTOR - Perception Models
 // ======================================================
 
 ROSPublisher::ROSPublisher(
     rclcpp::Node* node,
     const std::string& topic,
     const std::string& model_type)
-    : node_(node)
+    : node_(node), is_camera_(false)
 {
     if (model_type == "detection") {
         /*
@@ -59,7 +63,34 @@ ROSPublisher::ROSPublisher(
 }
 
 // ======================================================
-// GENERIC ENTRY POINT
+// CONSTRUCTOR - Camera
+// ======================================================
+
+ROSPublisher::ROSPublisher(
+    rclcpp::Node* node,
+    const std::string& topic,
+    const std::string& frameId,
+    bool is_camera)
+    : node_(node), frameId_(frameId), is_camera_(is_camera)
+{
+    if (is_camera_) {
+        /*
+         * Create image transport publisher
+         */
+        auto publisher_options = rclcpp::PublisherOptions{};
+        publisher_options.qos_overriding_options =
+            rclcpp::QosOverridingOptions::with_default_policies();
+
+        camera_pub_ = image_transport::create_camera_publisher(
+            node_, topic, rmw_qos_profile_default, publisher_options);
+
+        RCLCPP_INFO(node_->get_logger(), "Camera publisher created on topic: %s",
+                    topic.c_str());
+    }
+}
+
+// ======================================================
+// GENERIC ENTRY POINT - Perception Models
 // ======================================================
 
 void ROSPublisher::publish(
@@ -68,7 +99,6 @@ void ROSPublisher::publish(
 {
     /*
      * Dispatch based on model type.
-     * Currently only Detection is supported.
      */
     if (model_type == "detection") {
 
@@ -88,6 +118,44 @@ void ROSPublisher::publish(
             "ROSPublisher: Unsupported model type: %s",
             model_type.c_str());
     }
+}
+
+// ======================================================
+// PUBLISH CAMERA FRAME
+// ======================================================
+
+void ROSPublisher::publishCamera(sensor_msgs::msg::Image::UniquePtr img) {
+    if (!is_camera_) {
+        RCLCPP_WARN(node_->get_logger(), 
+                    "publishCamera called on non-camera publisher");
+        return;
+    }
+
+    if (!img) {
+        RCLCPP_WARN(node_->get_logger(), "Received null image");
+        return;
+    }
+
+    /*
+     * Create camera info
+     */
+    auto ci = createCameraInfo(img->width, img->height);
+
+    /*
+     * Set timestamps
+     */
+    auto stamp = node_->get_clock()->now();
+    img->header.stamp = stamp;
+    img->header.frame_id = frameId_;
+    ci->header.stamp = stamp;
+    ci->header.frame_id = frameId_;
+
+    /*
+     * Publish
+     */
+    camera_pub_.publish(std::move(img), std::move(ci));
+
+    RCLCPP_DEBUG(node_->get_logger(), "Published camera frame");
 }
 
 // ======================================================
@@ -154,7 +222,6 @@ void ROSPublisher::publishDetections(
      * Publish message
      */
     det_pub_->publish(msg);
-
 }
 
 //--------------------------------------------------
@@ -185,6 +252,9 @@ void ROSPublisher::publishDepthMap(
     depth_map_pub_->publish(msg);
 }
 
+//--------------------------------------------------
+// Semantic Segmentation
+//--------------------------------------------------
 void ROSPublisher::publishSegmentation(const VisionResult& result)
 {
     const int width  = result.segmentation.width;
@@ -205,6 +275,23 @@ void ROSPublisher::publishSegmentation(const VisionResult& result)
     msg.data = result.segmentation.rgb;
 
     seg_pub_->publish(msg);
+}
+
+// ======================================================
+// CREATE CAMERA INFO
+// ======================================================
+
+sensor_msgs::msg::CameraInfo::UniquePtr
+ROSPublisher::createCameraInfo(uint32_t width, uint32_t height) {
+    auto ci = std::make_unique<sensor_msgs::msg::CameraInfo>();
+
+    /*
+     * Basic info
+     */
+    ci->width = width;
+    ci->height = height;
+    // TODO may need to add some other info later for more complex tasks
+    return ci;
 }
 
 } // namespace vision

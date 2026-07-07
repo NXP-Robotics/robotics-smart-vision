@@ -34,7 +34,7 @@
 
 #include "camera_node.hpp"
 #include "common.hpp"
-#include "camera_publisher/camera_publisher.hpp"
+#include "ros_publisher/ros_publisher.hpp"
 #include <sensor_msgs/image_encodings.hpp>
 
 // ============================================================
@@ -89,8 +89,8 @@ CameraNode::CameraNode()
               cam_width_, cam_height_, framerate_, pixel_format_str_.c_str());
 
   // Create publisher
-  camera_publisher_ = std::make_unique<vision::CameraPublisher>(
-      this, "image_raw", camera_frame_id_);
+  camera_publisher_ = std::make_unique<vision::ROSPublisher>(
+      this, "image_raw", camera_frame_id_, true);
 
   // Initialize camera
   if (!initCamera()) {
@@ -105,7 +105,7 @@ CameraNode::CameraNode()
 
 
 // ============================================================
-// Destructor: to stop the cam hread from runnning in a loop
+// Destructor: to stop the cam thread from running in a loop
 // ============================================================
 
 CameraNode::~CameraNode() {
@@ -609,8 +609,8 @@ void CameraNode::captureLoopV4L2() {
       RCLCPP_ERROR(get_logger(), "Requeue failed: %s", strerror(errno));
     }
 
-    // Publish via camera publisher
-    camera_publisher_->publish(std::move(img));
+    // Publish 
+    camera_publisher_->publishCamera(std::move(img));
   }
 
   RCLCPP_INFO(get_logger(), "V4L2 capture loop ended");
@@ -735,7 +735,7 @@ void CameraNode::processRequest(libcamera::Request *request) {
     memcpy(img->data.data(), src, buf_info.size);
 
     // Publish
-    camera_publisher_->publish(std::move(img));
+    camera_publisher_->publishCamera(std::move(img));
 
     // Requeue request
     request->reuse(libcamera::Request::ReuseBuffers);

@@ -35,7 +35,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "camera_publisher/camera_publisher.hpp"
+#include "ros_publisher/ros_publisher.hpp"
 #include <libcamera/libcamera.h>
 
 enum class CameraBackend { V4L2, LIBCAMERA };
@@ -70,7 +70,7 @@ private:
   CameraBackend backend_;
 
   // Camera publisher
-  std::unique_ptr<vision::CameraPublisher> camera_publisher_;
+  std::unique_ptr<vision::ROSPublisher> camera_publisher_;
 
   // V4L2 members
   int fd_;

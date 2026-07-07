@@ -173,7 +173,7 @@ find_package(OpenMP REQUIRED)
 add_executable(
   camera_node
   ${CMAKE_CURRENT_SOURCE_DIR}/src/perception_nodes/camera_node/camera_node.cpp
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/camera_publisher/camera_publisher.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ros_publisher/ros_publisher.cpp
 )
 
 ament_target_dependencies(
@@ -181,18 +181,19 @@ ament_target_dependencies(
   rclcpp
   sensor_msgs
   image_transport
+  vision_msgs
 )
 
 target_include_directories(
   camera_node
   PRIVATE
   ${LIBCAMERA_INCLUDE_DIRS}
-  ${CMAKE_CURRENT_SOURCE_DIR}/src/camera_publisher
+  ${CMAKE_CURRENT_SOURCE_DIR}/src/ros_publisher
 )
 
 target_link_libraries(
   camera_node
- ${LIBCAMERA_LIBRARIES}
+  ${LIBCAMERA_LIBRARIES}
 )
 
 ## Object Detection node
@@ -207,6 +208,7 @@ ament_target_dependencies(
   rclcpp
   vision_msgs
   sensor_msgs
+  image_transport
 )
 
 target_include_directories(
@@ -242,6 +244,7 @@ ament_target_dependencies(monocular_depth_node
   rclcpp
   sensor_msgs
   vision_msgs
+  image_transport
 )
 
 target_include_directories(monocular_depth_node PRIVATE
@@ -273,6 +276,7 @@ ament_target_dependencies(segmentation_node
   rclcpp
   sensor_msgs
   vision_msgs
+  image_transport
 )
 
 target_include_directories(segmentation_node PRIVATE
