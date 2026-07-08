@@ -33,7 +33,6 @@
 #include <stdexcept>
 
 #include "camera_node.hpp"
-#include "common.hpp"
 #include "ros_publisher/ros_publisher.hpp"
 #include <sensor_msgs/image_encodings.hpp>
 
