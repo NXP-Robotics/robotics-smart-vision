@@ -22,11 +22,14 @@
 
 constexpr auto kInferenceFramework = "tensorflow-lite";
 
-constexpr const char* kNpuDelegate =
+constexpr const char* kNpuDelegateLibVX =
     "custom=Delegate:External,ExtDelegateLib:libvx_delegate.so";
 
+constexpr const char* kNpuDelegateNeutron =
+    "custom=Delegate:External,ExtDelegateLib:libneutron_delegate.so";
+
 constexpr const char* kCpuDelegate =
-    "custom=Delegate:XNNPACK,NumThreads:$(nproc --all)";
+    "custom=Delegate:XNNPACK,NumThreads:";
 
 // ============================================================
 // Object Detection ROS 2 Node
@@ -199,10 +202,18 @@ ObjectDetectionNode::ObjectDetectionNode()
 
     // backend (CPU vs NPU)
     if (options.backend == "NPU") {
-        tf += kNpuDelegate;
+        imx::Imx imx{};
+        if (imx.isIMX8()) {
+            tf += kNpuDelegateLibVX;
+        } else if (imx.isIMX95()) {
+            tf += kNpuDelegateNeutron;
+        } else {
+            throw std::runtime_error("No NPU acceleration supported");
+        }
         tf += " ";
     } else {
         tf += kCpuDelegate;
+        tf += std::to_string(std::thread::hardware_concurrency());
         tf += " ";
     }
 
