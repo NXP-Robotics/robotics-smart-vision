@@ -143,6 +143,10 @@ ObjectDetectionNode::ObjectDetectionNode()
         
         std::string ros_src = "rosimagesrc ros-topic=" + options.rosImageTopic + " ";
         ros_src += "ros-name=rosimagesrc0 ! ";
+        // Accept ANY format from rosimagesrc, then convert
+        ros_src += "videoconvert ! ";
+        // VVP-945 workaround: convert upstream frames to RGBA
+        ros_src += "video/x-raw,format=RGBA ! ";
         
         pipeline_.addToPipeline(ros_src);
         

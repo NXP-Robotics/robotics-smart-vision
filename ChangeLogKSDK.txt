@@ -18,3 +18,5 @@ Current version is 0.1.0
       - Runtime parameters override through ROS 2 launch arguments
     - Limitations
     - Known issues
+      - Simultaneous startup of camera and perception nodes may lead to GStreamer format 
+        negotiation failures. A temporary workaround forces RGBA conversion before inference.
