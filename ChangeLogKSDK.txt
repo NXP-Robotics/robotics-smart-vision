@@ -1,0 +1,20 @@
+/*
+ * i.MX Smart Vision Change Log
+  */
+  
+Current version is 0.1.0
+
+- 0.1.0
+    - New Features
+      - Camera ROS2 node supporting different backends(V4L2, libcamera).
+      - Vision ML nodes:
+        - Object Detection (YOLOv8)
+        - Monocular Depth Estimation (MiDaS)
+        - Semantic Segmentation (DeepLabV3)
+      - CPU and NPU inference support
+      - GStreamer and NNStreamer integration
+      - ROS 2 standard message types and publishers 
+      - Model parameters configuration through YAML files
+      - Runtime parameters override through ROS 2 launch arguments
+    - Limitations
+    - Known issues

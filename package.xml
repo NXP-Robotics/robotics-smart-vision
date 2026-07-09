@@ -2,7 +2,7 @@
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
   <name>imx_smart_vision</name>
-  <version>1.0.0</version>
+  <version>0.1.0</version>
   <description>
     ROS 2 computer vision package for NXP i.MX platforms. It provides camera, 
     image processing and hardware accelerated CNN-based perception nodes.
