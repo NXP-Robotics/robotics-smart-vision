@@ -107,6 +107,22 @@ Parameters can be overridden at runtime using standard ROS 2 launch arguments.
 
 ## Download models
 
+The AI models required for inference are not included in the repository. The models must be downloaded with [download_models.py](./downloads/download_models.py) python script.<br>
+To generate the models, execute the following commands:<br>
+*NOTE: Compatible python versions are `3.10` to `3.12`*
+```bash
+# Create virtual environment and download requirements
+$ python3 -m venv download_env
+$ source download_env/bin/activate
+$ cd <path-to-imx_smart_vision>/downloads
+$ python3 -m pip install -r requirements.txt
+
+# Execute download script
+$ python3 download_models.py
+```
+
+Models will be generated in the `downloads/models` directory (created by the download script) and should be copied to the target board.
+
 ## Launch Files
 
 ### Object Detection
@@ -251,9 +267,9 @@ Example: On both target and host PC run:
 
 ```bash
 $ export ROS_DOMAIN_ID=10
+```
 
 ## License
 
-BSD-3-Clause
-
-Copyright (c) 2026 NXP
+This project is licensed under the `BSD-3-Clause` License - see the [LICENSE](./LICENSE) file for details.<br>
+License information regarding images used for quantization can be found in [MEDIA_LICENSES.txt](./LICENSES/MEDIA_LICENSES.txt).
