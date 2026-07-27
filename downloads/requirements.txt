@@ -3,4 +3,4 @@ ultralytics==8.4.82
 imageio==2.37.3
 scikit-image==0.25.2
 --extra-index-url https://eiq.nxp.com/repository
-eiq-neutron-sdk==3.1.1
+eiq-neutron-sdk==3.1.2
