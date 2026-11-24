@@ -127,7 +127,7 @@ ObjectDetectionNode::ObjectDetectionNode()
     {
         throw std::runtime_error(
             "Camera resolution must be greater than or equal to "
-            "the model input resolution when using imxvideoconvert_ocl");
+            "the model input resolution when using imxvideoconvert_g2d");
     }
 
     // ----------------------------------------------------------
@@ -175,7 +175,7 @@ ObjectDetectionNode::ObjectDetectionNode()
         GstVideoImx video;
 
         std::string convert_str =
-            "imxvideoconvert_ocl ! video/x-raw,"
+            "imxvideoconvert_g2d ! video/x-raw,"
             "width=" + std::to_string(detConfig_.inputWidth) +
             ",height=" + std::to_string(detConfig_.inputHeight) +
             ",format=RGB ! ";
