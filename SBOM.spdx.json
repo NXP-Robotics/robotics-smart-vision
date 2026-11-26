@@ -1,0 +1,35 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "creationInfo": {
+    "created": "2026-11-26T15:14:28Z",
+    "creators": [
+      "Organization: NXP"
+    ],
+    "licenseListVersion": "3.28"
+  },
+  "name": "robotics-smart-vision-0.8.0",
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "https://nxp.com/spdx/6221fe04-28ab-4ea2-9ff2-782337db42e8",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-package-6221fe04-28ab-4ea2-9ff2-782337db42e8",
+      "name": "robotics-smart-vision",
+      "versionInfo": "0.8.0",
+      "licenseConcluded": "(BSD-3-Clause)",
+      "licenseDeclared": "(BSD-3-Clause)",
+      "downloadLocation": "https://github.com/NXP-Robotics/robotics-smart-vision",
+      "originator": "Organization: NXP",
+      "supplier": "NOASSERTION",
+      "externalRefs": [],
+      "filesAnalyzed": false
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-package-6221fe04-28ab-4ea2-9ff2-782337db42e8"
+    }
+  ]
+}
