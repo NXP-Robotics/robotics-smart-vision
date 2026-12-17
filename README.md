@@ -79,8 +79,8 @@ To build the package using colcon build, the ros-imx-smart-vision workspace must
 In addition, the nxp-nnstreamer-examples repository must be copied to the following location: /root/nxp-nnstreamer-examples
 
 ```bash
-$ install_ros_base
-$ install_ros_env
+$ install_ros2_base
+$ install_ros2_env
 $ sudo apt-get update
 $ sudo apt-get install -y --no-install-recommends \
     libglib2.0-dev libcairo2-dev liborc-0.4-dev libdrm-dev ros-jazzy-vision-msgs ros-jazzy-image-transport python3-colcon-common-extensions
